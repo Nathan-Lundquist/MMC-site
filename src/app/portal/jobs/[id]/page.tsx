@@ -10,7 +10,7 @@ import PhotosSection from "@/components/portal/PhotosSection";
 import { toReceiptDTO } from "@/lib/receipts";
 import { toPhotoDTO } from "@/lib/photos";
 import { CLEAN_UP_CATEGORY_VALUES } from "@/lib/job-categories";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatDateNumeric, formatTime } from "@/lib/format";
 
 export default async function JobDetailPage({
   params,
@@ -123,7 +123,7 @@ export default async function JobDetailPage({
         </Link>
         <div className="flex-1">
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="font-display text-xl font-bold text-foreground">
+            <h1 className="font-display text-2xl font-bold text-foreground">
               {wo.workOrderNumber}
             </h1>
             <span
@@ -170,7 +170,7 @@ export default async function JobDetailPage({
             <div className="text-muted-foreground text-xs">Start Date</div>
             <div className="font-medium">
               {wo.projectStartDate
-                ? new Date(wo.projectStartDate).toLocaleDateString()
+                ? formatDateNumeric(wo.projectStartDate)
                 : "—"}
             </div>
           </div>
@@ -178,7 +178,7 @@ export default async function JobDetailPage({
             <div className="text-muted-foreground text-xs">End Date</div>
             <div className="font-medium">
               {wo.projectEndDate
-                ? new Date(wo.projectEndDate).toLocaleDateString()
+                ? formatDateNumeric(wo.projectEndDate)
                 : "—"}
             </div>
           </div>
@@ -283,7 +283,7 @@ export default async function JobDetailPage({
                 {wo.crewDetails.map((cd) => (
                   <tr key={cd.id}>
                     <td className="py-2 pr-3">
-                      {new Date(cd.date).toLocaleDateString()}
+                      {formatDateNumeric(cd.date)}
                     </td>
                     <td className="py-2 pr-3">{cd.employee?.name || "—"}</td>
                     <td className="py-2 pr-3 text-right">{Number(cd.jobHours)}</td>
@@ -338,18 +338,11 @@ export default async function JobDetailPage({
             {wo.timeEntries.map((te) => (
               <div key={te.id} className="flex gap-4">
                 <span className="text-muted-foreground">
-                  {new Date(te.startTime).toLocaleDateString()}
+                  {formatDateNumeric(te.startTime)}
                 </span>
                 <span>
-                  {new Date(te.startTime).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                  {te.endTime &&
-                    ` – ${new Date(te.endTime).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}`}
+                  {formatTime(te.startTime)}
+                  {te.endTime && ` – ${formatTime(te.endTime)}`}
                 </span>
               </div>
             ))}
@@ -367,7 +360,7 @@ export default async function JobDetailPage({
             {wo.payments.map((p) => (
               <div key={p.id} className="flex justify-between">
                 <span className="text-muted-foreground">
-                  {new Date(p.date).toLocaleDateString()}
+                  {formatDateNumeric(p.date)}
                   {p.checkNumber && ` — Check #${p.checkNumber}`}
                 </span>
                 <span className="font-medium">
@@ -453,7 +446,7 @@ export default async function JobDetailPage({
             {wo.debris.map((d) => (
               <div key={d.id} className="flex justify-between">
                 <span className="text-muted-foreground">
-                  {new Date(d.date).toLocaleDateString()}
+                  {formatDateNumeric(d.date)}
                 </span>
                 <span>
                   {Number(d.amountYards)} yds {d.type && `— ${d.type}`}
@@ -474,7 +467,7 @@ export default async function JobDetailPage({
             {wo.weeding.map((w) => (
               <div key={w.id} className="flex justify-between">
                 <span className="text-muted-foreground">
-                  {new Date(w.date).toLocaleDateString()}
+                  {formatDateNumeric(w.date)}
                 </span>
                 <span>
                   {w.numEmployees} emp × {Number(w.timeValue)}{" "}
@@ -498,7 +491,7 @@ export default async function JobDetailPage({
                 <span>
                   {h.typeOfWork}{" "}
                   <span className="text-muted-foreground">
-                    — {new Date(h.date).toLocaleDateString()}
+                    — {formatDateNumeric(h.date)}
                   </span>
                 </span>
                 <span>
@@ -531,7 +524,7 @@ export default async function JobDetailPage({
                 </div>
                 {aw.date && (
                   <div className="text-xs text-muted-foreground">
-                    {new Date(aw.date).toLocaleDateString()}
+                    {formatDateNumeric(aw.date)}
                   </div>
                 )}
                 {aw.crewDetails.length > 0 && (

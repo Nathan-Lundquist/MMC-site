@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Save, Loader2, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { formatDateNumeric } from "@/lib/format";
 
 /* ── Types ──────────────────────────────────────────────── */
 
@@ -264,7 +265,7 @@ export function CostingForm({ workOrder }: { workOrder: CostingWorkOrder }) {
             <div className="text-muted-foreground text-xs">Date</div>
             <div className="font-medium">
               {workOrder.projectStartDate
-                ? new Date(workOrder.projectStartDate).toLocaleDateString()
+                ? formatDateNumeric(workOrder.projectStartDate)
                 : "--"}
             </div>
           </div>
