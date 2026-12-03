@@ -123,7 +123,7 @@ export default async function LandscapeJobsPage({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-xl font-bold text-foreground">
+          <h1 className="font-display text-2xl font-bold text-foreground">
             Landscaping Jobs
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
@@ -201,7 +201,7 @@ export default async function LandscapeJobsPage({
         </Card>
       ) : (
         <>
-          <div className="border border-border rounded-sm overflow-hidden">
+          <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
             <div className="overflow-x-auto">
               <table className="w-full text-sm border-collapse">
                 <thead>

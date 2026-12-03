@@ -39,7 +39,7 @@ export function CleanUpsWorkOrderList({
           <p className="text-sm text-muted-foreground">{emptyMessage}</p>
         </Card>
       ) : (
-        <div className="border border-border rounded-sm overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead>

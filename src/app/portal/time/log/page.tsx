@@ -76,7 +76,7 @@ export default async function TimeLogPage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-xl font-bold text-foreground">Time Log</h1>
+          <h1 className="font-display text-2xl font-bold text-foreground">Time Log</h1>
           <p className="text-sm text-muted-foreground mt-1">All employee punches</p>
         </div>
         <Link href="/portal/time" className="text-sm text-brand hover:underline">

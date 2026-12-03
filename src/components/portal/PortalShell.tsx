@@ -20,7 +20,7 @@ import {
   ClipboardPlus,
   LogOut,
   Menu,
-  ChevronDown,
+  X,
   Timer,
   CalendarClock,
   Tractor,
@@ -30,24 +30,6 @@ import {
   MessageSquarePlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from "@/components/ui/accordion";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
 import { ChangeRequestWidget } from "@/components/portal/ChangeRequestWidget";
 import { CHANGE_REQUEST_ROLES, MANAGER_VISIBLE_ROLES } from "@/lib/constants";
 import { useState } from "react";
@@ -69,23 +51,16 @@ interface NavItem {
 }
 
 interface NavSection {
-  /** Sections without a heading render as flat top-level links; headed sections render as a dropdown. */
+  /** Omit for a flat, unlabeled group of top-level links. */
   heading?: string;
   items: NavItem[];
   /** When set, only these roles see this section. Omit to show it to everyone. */
   allowedRoles?: readonly string[];
-  /** When true, the section is hidden from nav entirely (routes still work, just not linked). */
-  hidden?: boolean;
 }
 
 const NAV_SECTIONS: NavSection[] = [
   {
-    hidden: true,
-    items: [
-      { href: "/portal", label: "Dashboard", icon: LayoutDashboard, exact: true },
-      { href: "/portal/board", label: "Board", icon: Kanban, exact: true },
-      { href: "/portal/reports", label: "Reports", icon: FileBarChart },
-    ],
+    items: [{ href: "/portal", label: "Dashboard", icon: LayoutDashboard, exact: true }],
   },
   {
     heading: "Landscape",
@@ -100,9 +75,7 @@ const NAV_SECTIONS: NavSection[] = [
   },
   {
     heading: "Clean Ups",
-    items: [
-      { href: "/portal/cleanups", label: "Active Jobs", icon: Leaf, exact: true },
-    ],
+    items: [{ href: "/portal/cleanups", label: "Active Jobs", icon: Leaf, exact: true }],
   },
   {
     heading: "Winter",
@@ -113,8 +86,14 @@ const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    heading: "Operations",
+    items: [
+      { href: "/portal/board", label: "Board", icon: Kanban, exact: true },
+      { href: "/portal/reports", label: "Reports", icon: FileBarChart },
+    ],
+  },
+  {
     heading: "Time",
-    hidden: true,
     items: [
       { href: "/portal/time", label: "My Clock", icon: Timer, exact: true },
       { href: "/portal/time/log", label: "Time Log", icon: CalendarClock, allowedRoles: MANAGER_VISIBLE_ROLES },
@@ -122,7 +101,6 @@ const NAV_SECTIONS: NavSection[] = [
   },
   {
     heading: "Admin",
-    hidden: true,
     allowedRoles: MANAGER_VISIBLE_ROLES,
     items: [
       { href: "/portal/machines", label: "Maintenance", icon: Tractor },
@@ -142,10 +120,100 @@ function isActive(pathname: string, item: NavItem) {
 }
 
 function visibleSections(role: string) {
-  return NAV_SECTIONS.filter((s) => !s.hidden && (!s.allowedRoles || s.allowedRoles.includes(role))).map((s) => ({
-    ...s,
-    items: s.items.filter((i) => !i.allowedRoles || i.allowedRoles.includes(role)),
-  }));
+  return NAV_SECTIONS.filter((s) => !s.allowedRoles || s.allowedRoles.includes(role))
+    .map((s) => ({
+      ...s,
+      items: s.items.filter((i) => !i.allowedRoles || i.allowedRoles.includes(role)),
+    }))
+    .filter((s) => s.items.length > 0);
+}
+
+function NavLinks({
+  sections,
+  pathname,
+  onNavigate,
+}: {
+  sections: NavSection[];
+  pathname: string;
+  onNavigate: (e: React.MouseEvent) => void;
+}) {
+  return (
+    <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-4 space-y-5">
+      {sections.map((section, si) => (
+        <div key={si} className="space-y-0.5">
+          {section.heading && (
+            <h3 className="px-3 pb-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+              {section.heading}
+            </h3>
+          )}
+          {section.items.map((item) => {
+            const active = isActive(pathname, item);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onNavigate}
+                className={cn(
+                  "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                  active
+                    ? "bg-brand/10 text-brand"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                )}
+              >
+                <item.icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function UserFooter({ user, initials }: { user: PortalUser; initials: string }) {
+  return (
+    <div className="border-t border-border p-3">
+      <div className="flex items-center gap-2.5">
+        <div className="w-9 h-9 rounded-full bg-brand/10 text-brand text-xs font-bold flex items-center justify-center shrink-0">
+          {initials}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-medium text-foreground truncate">
+            {user.name || "Employee"}
+          </div>
+          <div className="text-[11px] text-muted-foreground capitalize truncate">
+            {user.email || user.role.toLowerCase()}
+          </div>
+        </div>
+        <button
+          onClick={() => signOut({ callbackUrl: "/login" })}
+          className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+          title="Sign out"
+        >
+          <LogOut className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Brand() {
+  return (
+    <Link href="/portal" className="flex items-center gap-2.5 px-4 h-16 shrink-0 border-b border-border">
+      <div className="w-8 h-8 rounded-lg bg-brand text-brand-foreground font-display font-bold text-xs flex items-center justify-center shrink-0">
+        MC
+      </div>
+      <div className="min-w-0">
+        <div className="text-sm font-display font-semibold text-foreground leading-none">
+          MCC Portal
+        </div>
+        <div className="text-[11px] text-muted-foreground mt-0.5">
+          Clean Cut Ops
+        </div>
+      </div>
+    </Link>
+  );
 }
 
 export function PortalShell({
@@ -178,223 +246,54 @@ export function PortalShell({
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Top bar */}
-      <header className="sticky top-0 z-30 h-14 bg-card/80 backdrop-blur border-b border-border">
-        <div className="h-full flex items-center gap-2 px-4 lg:px-6">
-          {/* Brand */}
-          <Link href="/portal" className="flex items-center gap-2 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-brand text-brand-foreground font-display font-bold text-xs flex items-center justify-center">
-              MC
-            </div>
-            <div className="hidden sm:block">
-              <div className="text-sm font-display font-semibold text-foreground leading-none">
-                MCC Portal
-              </div>
-              <div className="text-[10px] text-muted-foreground">
-                Clean Cut Ops
-              </div>
-            </div>
-          </Link>
+    <div className="min-h-screen bg-background lg:flex">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-border bg-card">
+        <Brand />
+        <NavLinks sections={sections} pathname={pathname} onNavigate={handleNavigate} />
+        <UserFooter user={user} initials={initials} />
+      </aside>
 
-          {/* Desktop nav */}
-          <nav className="hidden lg:flex items-center gap-1 ml-6">
-            {sections.map((section, si) => {
-              if (section.items.length === 0) return null;
-
-              if (!section.heading) {
-                return section.items.map((item) => {
-                  const active = isActive(pathname, item);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={handleNavigate}
-                      className={cn(
-                        "flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                        active
-                          ? "bg-brand/10 text-brand"
-                          : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                      )}
-                    >
-                      <item.icon className="w-4 h-4 shrink-0" />
-                      {item.label}
-                    </Link>
-                  );
-                });
-              }
-
-              const sectionActive = section.items.some((item) => isActive(pathname, item));
-
-              return (
-                <DropdownMenu key={si}>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      className={cn(
-                        "flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium outline-none transition-colors",
-                        sectionActive
-                          ? "bg-brand/10 text-brand"
-                          : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                      )}
-                    >
-                      {section.heading}
-                      <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-60" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    {section.items.map((item) => {
-                      const active = isActive(pathname, item);
-                      return (
-                        <DropdownMenuItem key={item.href} asChild>
-                          <Link
-                            href={item.href}
-                            onClick={handleNavigate}
-                            className={cn(active && "bg-brand/10 text-brand")}
-                          >
-                            <item.icon className="w-4 h-4 shrink-0" />
-                            {item.label}
-                          </Link>
-                        </DropdownMenuItem>
-                      );
-                    })}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              );
-            })}
-          </nav>
-
-          <div className="flex-1" />
-
-          <span className="text-xs text-muted-foreground hidden xl:block mr-1">
-            {user.email}
-          </span>
-
-          <div className="hidden lg:flex items-center gap-2 pl-2 border-l border-border ml-1">
-            <div className="w-8 h-8 rounded-full bg-brand/10 text-brand text-xs font-bold flex items-center justify-center shrink-0">
-              {initials}
-            </div>
-            <button
-              onClick={() => signOut({ callbackUrl: "/login" })}
-              className="text-muted-foreground hover:text-destructive transition-colors"
-              title="Sign out"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Mobile menu trigger */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            onClick={() => setMobileNavOpen(true)}
-          >
+      {/* Mobile top bar */}
+      <header className="lg:hidden sticky top-0 z-30 h-14 bg-card/80 backdrop-blur border-b border-border">
+        <div className="h-full flex items-center gap-2 px-4">
+          <Button variant="ghost" size="icon" onClick={() => setMobileNavOpen(true)}>
             <Menu className="w-5 h-5" />
           </Button>
+          <Link href="/portal" className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-brand text-brand-foreground font-display font-bold text-[10px] flex items-center justify-center">
+              MC
+            </div>
+            <span className="text-sm font-display font-semibold text-foreground">MCC Portal</span>
+          </Link>
         </div>
       </header>
 
-      {/* Mobile nav */}
-      <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-        <SheetContent side="left" className="w-72 p-0">
-          <SheetHeader className="border-b border-border">
-            <SheetTitle>MCC Portal</SheetTitle>
-          </SheetHeader>
-
-          <nav className="flex-1 overflow-y-auto px-3 py-2">
-            {sections.map((section, si) => {
-              if (section.items.length === 0) return null;
-
-              if (!section.heading) {
-                return (
-                  <div key={si} className="space-y-0.5 pb-2">
-                    {section.items.map((item) => {
-                      const active = isActive(pathname, item);
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={handleNavigate}
-                          className={cn(
-                            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                            active
-                              ? "bg-brand/10 text-brand"
-                              : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                          )}
-                        >
-                          <item.icon className="w-4 h-4 shrink-0" />
-                          {item.label}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                );
-              }
-
-              const sectionActive = section.items.some((item) => isActive(pathname, item));
-
-              return (
-                <Accordion key={si} type="single" collapsible defaultValue={sectionActive ? `s${si}` : undefined}>
-                  <AccordionItem value={`s${si}`} className="border-none">
-                    <AccordionTrigger className="px-3 py-2 text-sm hover:no-underline">
-                      {section.heading}
-                    </AccordionTrigger>
-                    <AccordionContent className="pb-1 pl-1">
-                      <div className="space-y-0.5">
-                        {section.items.map((item) => {
-                          const active = isActive(pathname, item);
-                          return (
-                            <Link
-                              key={item.href}
-                              href={item.href}
-                              onClick={handleNavigate}
-                              className={cn(
-                                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                                active
-                                  ? "bg-brand/10 text-brand"
-                                  : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                              )}
-                            >
-                              <item.icon className="w-4 h-4 shrink-0" />
-                              {item.label}
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-              );
-            })}
-          </nav>
-
-          <div className="border-t border-border p-3 mt-auto">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-brand/10 text-brand text-xs font-bold flex items-center justify-center shrink-0">
-                {initials}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium text-foreground truncate">
-                  {user.name || "Employee"}
-                </div>
-                <div className="text-[10px] text-muted-foreground capitalize">
-                  {user.role.toLowerCase()}
-                </div>
-              </div>
+      {/* Mobile nav drawer */}
+      {mobileNavOpen && (
+        <div className="lg:hidden fixed inset-0 z-50">
+          <div
+            className="absolute inset-0 bg-foreground/30 backdrop-blur-[1px]"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-card flex flex-col shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border h-16 px-4 shrink-0">
+              <span className="text-sm font-display font-semibold text-foreground">MCC Portal</span>
               <button
-                onClick={() => signOut({ callbackUrl: "/login" })}
-                className="text-muted-foreground hover:text-destructive transition-colors"
-                title="Sign out"
+                onClick={() => setMobileNavOpen(false)}
+                className="p-2 -mr-2 rounded-lg text-muted-foreground hover:bg-secondary"
               >
-                <LogOut className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
+            <NavLinks sections={sections} pathname={pathname} onNavigate={handleNavigate} />
+            <UserFooter user={user} initials={initials} />
           </div>
-        </SheetContent>
-      </Sheet>
+        </div>
+      )}
 
       {/* Page content */}
-      <main className="p-4 lg:p-6 w-full">{children}</main>
+      <main className="flex-1 min-w-0 p-4 lg:p-8">{children}</main>
 
       {(CHANGE_REQUEST_ROLES as readonly string[]).includes(user.role) && <ChangeRequestWidget />}
     </div>

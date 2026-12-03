@@ -17,7 +17,7 @@ export default async function EmployeesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-xl font-bold text-foreground">
+        <h1 className="font-display text-2xl font-bold text-foreground">
           Employees
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -33,7 +33,7 @@ export default async function EmployeesPage() {
           </p>
         </Card>
       ) : (
-        <div className="border border-border rounded-xl overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-secondary/50 text-left">

@@ -140,7 +140,7 @@ export default function JobBoard({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h1 className="font-display text-xl font-bold text-foreground">Board</h1>
+          <h1 className="font-display text-2xl font-bold text-foreground">Board</h1>
           {!canMove && (
             <span className="text-xs font-medium text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
               View only
@@ -174,12 +174,12 @@ export default function JobBoard({
       )}
 
       <DragDropContext onDragEnd={handleDragEnd}>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
           {columns.map((col) => (
             <Droppable key={col.status} droppableId={col.status} isDropDisabled={!canMove}>
               {(provided) => (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 px-1">
+                <div className="bg-secondary/40 rounded-xl border border-border flex flex-col max-h-[calc(100vh-13rem)]">
+                  <div className="flex items-center gap-2 px-3 py-3 shrink-0">
                     <h2 className="font-display text-sm font-semibold text-foreground">
                       {col.label}
                     </h2>
@@ -190,7 +190,7 @@ export default function JobBoard({
                   <div
                     ref={provided.innerRef}
                     {...provided.droppableProps}
-                    className="space-y-2 min-h-[60px]"
+                    className="space-y-2 min-h-[60px] overflow-y-auto px-3 pb-3 flex-1"
                   >
                     {col.jobs.length === 0 ? (
                       <p className="text-sm text-muted-foreground py-6 text-center">

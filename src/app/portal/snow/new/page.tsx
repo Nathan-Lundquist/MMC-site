@@ -13,7 +13,7 @@ export default async function NewStormPage() {
 
   return (
     <div className="max-w-lg mx-auto">
-      <h1 className="font-display text-xl font-bold text-foreground mb-4">
+      <h1 className="font-display text-2xl font-bold text-foreground mb-4">
         Create Storm Event
       </h1>
       <StormForm />

@@ -59,7 +59,7 @@ export default async function ChangeRequestsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-xl font-bold text-foreground">Change Requests</h1>
+        <h1 className="font-display text-2xl font-bold text-foreground">Change Requests</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Page-tagged notes submitted from the portal
         </p>

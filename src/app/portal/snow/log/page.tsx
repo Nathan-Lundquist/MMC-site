@@ -21,7 +21,7 @@ export default async function SnowLogPage() {
 
   return (
     <div className="max-w-lg mx-auto pb-24 sm:pb-6">
-      <h1 className="font-display text-xl font-bold text-foreground mb-4">
+      <h1 className="font-display text-2xl font-bold text-foreground mb-4">
         Log Site Visit
       </h1>
       <SiteVisitForm

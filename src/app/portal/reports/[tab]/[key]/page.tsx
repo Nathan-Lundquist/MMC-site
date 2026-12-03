@@ -230,7 +230,7 @@ async function SnowSeasonDetail({ season, spage }: { season: string; spage?: str
 
       {/* Storm List */}
       <Section title="All Storms">
-        <div className="border border-border rounded-sm overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead>
@@ -274,7 +274,7 @@ async function SnowSeasonDetail({ season, spage }: { season: string; spage?: str
       {/* All Site Visits — paginated */}
       {totalVisits > 0 && (
         <Section title={`All Site Visits (${totalVisits.toLocaleString()})`}>
-          <div className="border border-border rounded-sm overflow-hidden">
+          <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
             <div className="overflow-x-auto">
               <table className="w-full text-sm border-collapse">
                 <thead>
@@ -495,7 +495,7 @@ async function LandscapeDetail({ tab, year, lpage }: { tab: string; year: number
           </div>
 
           {/* Month table */}
-          <div className="mt-4 border border-border rounded-sm overflow-hidden">
+          <div className="mt-4 border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr className="bg-secondary/60 text-center border-b border-border">
@@ -524,7 +524,7 @@ async function LandscapeDetail({ tab, year, lpage }: { tab: string; year: number
 
       {/* Category table */}
       <Section title="Category Breakdown">
-        <div className="border border-border rounded-sm overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead>
@@ -623,7 +623,7 @@ async function LandscapeDetail({ tab, year, lpage }: { tab: string; year: number
 
           {/* Per-category comparison table */}
           {categories.some((c) => c.estHours > 0 || c.estCrew > 0) && (
-            <div className="mt-5 border border-border rounded-sm overflow-hidden">
+            <div className="mt-5 border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm border-collapse">
                   <thead>
@@ -692,7 +692,7 @@ async function LandscapeDetail({ tab, year, lpage }: { tab: string; year: number
       {/* Top Customers */}
       {topCustomers.length > 0 && (
         <Section title="Top Customers">
-          <div className="border border-border rounded-sm overflow-hidden">
+          <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
             <div className="overflow-x-auto">
               <table className="w-full text-sm border-collapse">
                 <thead>
@@ -719,7 +719,7 @@ async function LandscapeDetail({ tab, year, lpage }: { tab: string; year: number
 
       {/* All Jobs — paginated */}
       <Section title={`All Jobs (${totalJobs.toLocaleString()})`}>
-        <div className="border border-border rounded-sm overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead>
@@ -781,7 +781,7 @@ function BackHeader({ href, title }: { href: string; title: string }) {
         <ArrowLeft className="w-3.5 h-3.5" />
         Reports
       </Link>
-      <h1 className="font-display text-xl font-bold text-foreground">{title}</h1>
+      <h1 className="font-display text-2xl font-bold text-foreground">{title}</h1>
     </div>
   );
 }

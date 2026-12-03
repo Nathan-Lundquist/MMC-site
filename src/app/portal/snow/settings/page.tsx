@@ -13,7 +13,7 @@ export default async function SnowSettingsPage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <h1 className="font-display text-xl font-bold text-foreground">
+      <h1 className="font-display text-2xl font-bold text-foreground">
         Snow Settings
       </h1>
       <SnowSettings />

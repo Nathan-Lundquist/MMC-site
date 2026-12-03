@@ -44,7 +44,7 @@ export default async function StormDetailPage({
             All Storms
           </Button>
         </Link>
-        <h1 className="font-display text-xl font-bold text-foreground">
+        <h1 className="font-display text-2xl font-bold text-foreground">
           {storm.description}
         </h1>
         <p className="text-sm text-muted-foreground mt-0.5">

@@ -67,7 +67,7 @@ export default async function SnowStormsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-xl font-bold text-foreground">
+          <h1 className="font-display text-2xl font-bold text-foreground">
             Snow Storms
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
@@ -97,7 +97,7 @@ export default async function SnowStormsPage() {
           {/* Season summary cards */}
           <div className="space-y-3">
             {seasonList.map(([key, data]) => (
-              <div key={key} className="border border-border rounded-xl overflow-hidden">
+              <div key={key} className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
                 <div className="bg-secondary/50 px-4 py-2.5 flex items-center justify-between">
                   <span className="font-display font-semibold text-sm text-foreground">
                     {key} Season
@@ -137,7 +137,7 @@ export default async function SnowStormsPage() {
           </div>
 
           {/* Storm list table */}
-          <div className="border border-border rounded-xl overflow-hidden">
+          <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>

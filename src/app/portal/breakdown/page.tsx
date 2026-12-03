@@ -152,7 +152,7 @@ export default async function BreakdownPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-display text-xl font-bold text-foreground">
+        <h1 className="font-display text-2xl font-bold text-foreground">
           Landscape Breakdown
         </h1>
         <p className="text-sm text-muted-foreground mt-1">

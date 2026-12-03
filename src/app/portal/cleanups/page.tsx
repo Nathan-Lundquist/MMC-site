@@ -84,7 +84,7 @@ export default async function CleanUpsPage({
 
   return (
     <div className="max-w-6xl pb-24 sm:pb-6">
-      <h1 className="font-display text-xl font-bold text-foreground mb-4">
+      <h1 className="font-display text-2xl font-bold text-foreground mb-4">
         Clean Ups
       </h1>
 

@@ -79,7 +79,7 @@ export default async function ReportsPage({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-xl font-bold text-foreground">Reports</h1>
+        <h1 className="font-display text-2xl font-bold text-foreground">Reports</h1>
         <p className="text-sm text-muted-foreground mt-0.5">Click any row to see a full breakdown</p>
       </div>
 
@@ -151,7 +151,7 @@ async function SnowReport() {
     <div className="space-y-3">
       {seasons.map(([key, data]) => (
         <Link key={key} href={`/portal/reports/snow/${key}`} className="block group">
-          <div className="border border-border rounded-sm overflow-hidden hover:border-brand/40 hover:shadow-sm transition-all">
+          <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)] hover:border-brand/40 hover:shadow-sm transition-all">
             <div className="bg-secondary/50 px-4 py-2.5 flex items-center justify-between">
               <span className="font-display font-semibold text-sm text-foreground group-hover:text-brand transition-colors">
                 {key} Season
@@ -220,7 +220,7 @@ async function LandscapeReport({ season }: { season: "spring" | "summer" | "fall
   }
 
   return (
-    <div className="border border-border rounded-sm overflow-hidden">
+    <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
       <div className="overflow-x-auto">
         <table className="w-full text-sm border-collapse">
           <thead>
@@ -335,7 +335,7 @@ async function LandscapeAnnualReport() {
         });
 
         return (
-          <div key={year} className="border border-border rounded-sm overflow-hidden">
+          <div key={year} className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
             {/* Year header */}
             <div className="bg-secondary/50 px-4 py-2.5 flex items-center justify-between">
               <span className="font-display font-semibold text-sm text-foreground">{year} Landscape Season</span>
@@ -442,7 +442,7 @@ async function AnnualReport() {
   return (
     <div className="space-y-5">
       {/* Year-over-year table */}
-      <div className="border border-border rounded-sm overflow-hidden">
+      <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead>
@@ -503,7 +503,7 @@ async function AnnualReport() {
             });
 
             return (
-              <div key={year} className="border border-border rounded-sm overflow-hidden">
+              <div key={year} className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
                 <div className="bg-secondary/50 px-4 py-2.5 flex items-center justify-between">
                   <span className="font-display font-semibold text-sm text-foreground">{year}</span>
                   <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -631,7 +631,7 @@ async function HoursReport({ week }: { week?: string }) {
           <p className="text-sm text-muted-foreground">No crew hours logged this week</p>
         </Card>
       ) : (
-        <div className="border border-border rounded-sm overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04),0_1px_8px_rgba(0,0,0,0.03)]">
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
               <thead>
