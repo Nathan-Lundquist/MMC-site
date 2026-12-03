@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Plus, X, Check, Pencil } from "lucide-react";
 import type { CrewRow, CrewEmployeeHours, MachineRow } from "./types";
 import { todayLocal, timeNow, fmtDate, updateRow, removeRow } from "./helpers";
@@ -18,7 +19,6 @@ import {
   GroupHeading,
   DenseTable,
   TableInput,
-  TableSelect,
   TableRowDelete,
 } from "./form-ui";
 
@@ -33,11 +33,18 @@ interface Props {
 const BLANK_HOURS = { jobHours: "", setupHours: "", travelHours: "", unloadHours: "", deliveryHours: "" };
 const BLANK_DAY = { date: todayLocal(), startTime: "", endTime: "", employees: [] };
 
+type HourKey = Exclude<keyof CrewEmployeeHours, "employeeId">;
+
+const HOUR_TYPES: { key: HourKey; label: string }[] = [
+  { key: "jobHours", label: "Job" },
+  { key: "setupHours", label: "Setup" },
+  { key: "travelHours", label: "Travel" },
+  { key: "unloadHours", label: "Unload" },
+  { key: "deliveryHours", label: "Delivery" },
+];
+
 function employeeTotalHrs(emp: CrewEmployeeHours) {
-  return [emp.jobHours, emp.setupHours, emp.travelHours, emp.unloadHours, emp.deliveryHours].reduce(
-    (sum, v) => sum + (parseFloat(v) || 0),
-    0
-  );
+  return HOUR_TYPES.reduce((sum, t) => sum + (parseFloat(emp[t.key]) || 0), 0);
 }
 
 function entryTotalHrs(row: CrewRow) {
@@ -56,10 +63,9 @@ export function TimeCrewSection({
   machineRows,
   setMachineRows,
 }: Props) {
-  // Day cards start expanded; "Save" collapses to a compact summary line so
-  // a job with many logged days doesn't require scrolling past a wall of
-  // open cards to add the next one. (Mobile card view only — the desktop
-  // day blocks below are always flat, nothing to collapse.)
+  // Days start expanded; "Save" collapses to a compact summary line so a job
+  // with many logged days doesn't require scrolling past a wall of open
+  // days to add the next one.
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
 
   function addDay() {
@@ -101,18 +107,7 @@ export function TimeCrewSection({
           </div>
         </div>
 
-        {/* Mobile: card-per-day with collapsible save state */}
-        <div className="sm:hidden space-y-3">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={addDay}
-            className="w-full h-12 text-sm font-medium gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            Add Day
-          </Button>
-
+        <div className="space-y-3">
           {crewRows.length === 0 && (
             <EmptyState text="Add a day, then pick who worked and their hours." />
           )}
@@ -121,7 +116,7 @@ export function TimeCrewSection({
             collapsed.has(i) ? (
               <DaySummary key={i} row={row} employees={employees} onEdit={() => expand(i)} onDelete={() => deleteDay(i)} />
             ) : (
-              <DayCard
+              <DayBlock
                 key={i}
                 index={i}
                 row={row}
@@ -132,21 +127,12 @@ export function TimeCrewSection({
               />
             )
           )}
-        </div>
 
-        {/* Desktop: one dense table per day, grouped so date/time aren't repeated per employee */}
-        <div className="hidden sm:block space-y-3">
-          {crewRows.length === 0 && <EmptyState text="Add a day, then pick who worked and their hours." />}
-          {crewRows.map((row, i) => (
-            <DayTable key={i} index={i} row={row} employees={employees} setCrewRows={setCrewRows} onDelete={() => deleteDay(i)} />
-          ))}
-          <Button type="button" variant="outline" size="sm" onClick={addDay} className="gap-1.5 text-xs h-9">
-            <Plus className="w-3.5 h-3.5" />
+          <Button type="button" variant="outline" onClick={addDay} className="w-full h-11 sm:h-9 sm:w-auto text-sm font-medium gap-2">
+            <Plus className="w-4 h-4" />
             Add Day
           </Button>
         </div>
-
-        <EmployeeHoursTotals crewRows={crewRows} employees={employees} />
       </Card>
 
       <Card className="p-4 space-y-3">
@@ -194,59 +180,14 @@ export function TimeCrewSection({
           )}
         </DenseTable>
       </Card>
+
+      {/* Totals live at the bottom — the running summary of everything entered above. */}
+      <EmployeeHoursTotals crewRows={crewRows} employees={employees} />
     </>
   );
 }
 
-/** Live running total of hours per employee, across every day on this job. */
-function EmployeeHoursTotals({
-  crewRows,
-  employees,
-}: {
-  crewRows: CrewRow[];
-  employees: { id: string; name: string }[];
-}) {
-  const totals = new Map<string, number>();
-  for (const row of crewRows) {
-    for (const emp of row.employees) {
-      if (!emp.employeeId) continue;
-      totals.set(emp.employeeId, (totals.get(emp.employeeId) || 0) + employeeTotalHrs(emp));
-    }
-  }
-
-  if (totals.size === 0) return null;
-
-  const sorted = [...totals.entries()]
-    .map(([employeeId, hours]) => ({
-      name: employees.find((e) => e.id === employeeId)?.name || "Unknown",
-      hours,
-    }))
-    .sort((a, b) => b.hours - a.hours);
-
-  const grandTotal = sorted.reduce((sum, e) => sum + e.hours, 0);
-
-  return (
-    <div className="pt-1 border-t border-border">
-      <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mt-3 mb-2">
-        Hours by Employee
-      </h4>
-      <div className="space-y-1">
-        {sorted.map((e) => (
-          <div key={e.name} className="flex items-center justify-between text-sm">
-            <span className="text-foreground">{e.name}</span>
-            <span className="font-medium tabular-nums text-foreground">{e.hours.toFixed(2)}h</span>
-          </div>
-        ))}
-      </div>
-      <div className="flex items-center justify-between text-sm pt-1.5 mt-1.5 border-t border-border">
-        <span className="font-semibold text-foreground">Total man-hours</span>
-        <span className="font-semibold tabular-nums text-brand">{grandTotal.toFixed(2)}h</span>
-      </div>
-    </div>
-  );
-}
-
-/** Compact read-only line shown once a day is saved/collapsed (mobile only). */
+/** Compact read-only line shown once a day is saved/collapsed. */
 function DaySummary({
   row,
   employees,
@@ -294,7 +235,8 @@ function DaySummary({
   );
 }
 
-function DayCard({
+/** One expanded day: date/time header, a small table per hour type, then the crew roster beneath them. */
+function DayBlock({
   index: i,
   row,
   employees,
@@ -307,175 +249,6 @@ function DayCard({
   employees: { id: string; name: string }[];
   setCrewRows: React.Dispatch<React.SetStateAction<CrewRow[]>>;
   onSave: () => void;
-  onDelete: () => void;
-}) {
-  const totalHrs = entryTotalHrs(row);
-  const selectedIds = row.employees.map((e) => e.employeeId);
-  const available = employees.filter((e) => !selectedIds.includes(e.id));
-
-  function addEmployee(empId: string) {
-    setCrewRows((prev) =>
-      prev.map((r, idx) =>
-        idx === i ? { ...r, employees: [...r.employees, { employeeId: empId, ...BLANK_HOURS }] } : r
-      )
-    );
-  }
-
-  function removeEmployee(empIdx: number) {
-    setCrewRows((prev) =>
-      prev.map((r, idx) =>
-        idx === i ? { ...r, employees: r.employees.filter((_, eIdx) => eIdx !== empIdx) } : r
-      )
-    );
-  }
-
-  function updateEmployeeHours(empIdx: number, field: keyof CrewEmployeeHours, value: string) {
-    setCrewRows((prev) =>
-      prev.map((r, idx) =>
-        idx === i
-          ? {
-              ...r,
-              employees: r.employees.map((emp, eIdx) =>
-                eIdx === empIdx ? { ...emp, [field]: value } : emp
-              ),
-            }
-          : r
-      )
-    );
-  }
-
-  return (
-    <div className="p-3 border border-border rounded-lg space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          <span className="text-sm font-medium text-foreground">
-            {row.date ? fmtDate(row.date) : `Day ${i + 1}`}
-          </span>
-          {totalHrs > 0 && (
-            <span className="text-[11px] font-medium bg-secondary text-secondary-foreground px-1.5 py-0.5 rounded">
-              {totalHrs.toFixed(1)} man-hrs
-            </span>
-          )}
-        </div>
-        <RowDelete onClick={onDelete} />
-      </div>
-
-      <Field label="Date" action={<TodayBtn onClick={() => updateRow(setCrewRows, i, "date", todayLocal())} />}>
-        <MobileInput type="date" value={row.date} onChange={(e) => updateRow(setCrewRows, i, "date", e.target.value)} />
-      </Field>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Start" action={<NowBtn onClick={() => updateRow(setCrewRows, i, "startTime", timeNow())} />}>
-          <MobileInput type="time" value={row.startTime} onChange={(e) => updateRow(setCrewRows, i, "startTime", e.target.value)} />
-        </Field>
-        <Field label="End" action={<NowBtn onClick={() => updateRow(setCrewRows, i, "endTime", timeNow())} />}>
-          <MobileInput type="time" value={row.endTime} onChange={(e) => updateRow(setCrewRows, i, "endTime", e.target.value)} />
-        </Field>
-      </div>
-
-      <div className="space-y-2">
-        {row.employees.map((emp, eIdx) => {
-          const name = employees.find((e) => e.id === emp.employeeId)?.name || "Unknown";
-          const empTotal = employeeTotalHrs(emp);
-          return (
-            <div key={eIdx} className="p-2.5 border border-border rounded-md bg-secondary/20 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-foreground">{name}</span>
-                <div className="flex items-center gap-2">
-                  {empTotal > 0 && (
-                    <span className="text-[11px] text-muted-foreground">{empTotal.toFixed(2)}h</span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => removeEmployee(eIdx)}
-                    className="p-1 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    title={`Remove ${name}`}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                <Field label="Job">
-                  <MobileInput
-                    type="number"
-                    inputMode="decimal"
-                    step="0.25"
-                    value={emp.jobHours}
-                    onChange={(e) => updateEmployeeHours(eIdx, "jobHours", e.target.value)}
-                  />
-                </Field>
-                <Field label="Setup">
-                  <MobileInput
-                    type="number"
-                    inputMode="decimal"
-                    step="0.25"
-                    value={emp.setupHours}
-                    onChange={(e) => updateEmployeeHours(eIdx, "setupHours", e.target.value)}
-                  />
-                </Field>
-                <Field label="Travel">
-                  <MobileInput
-                    type="number"
-                    inputMode="decimal"
-                    step="0.25"
-                    value={emp.travelHours}
-                    onChange={(e) => updateEmployeeHours(eIdx, "travelHours", e.target.value)}
-                  />
-                </Field>
-                <Field label="Unload">
-                  <MobileInput
-                    type="number"
-                    inputMode="decimal"
-                    step="0.25"
-                    value={emp.unloadHours}
-                    onChange={(e) => updateEmployeeHours(eIdx, "unloadHours", e.target.value)}
-                  />
-                </Field>
-                <Field label="Delivery">
-                  <MobileInput
-                    type="number"
-                    inputMode="decimal"
-                    step="0.25"
-                    value={emp.deliveryHours}
-                    onChange={(e) => updateEmployeeHours(eIdx, "deliveryHours", e.target.value)}
-                  />
-                </Field>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {available.length > 0 && (
-        <MobileSelect value="" onChange={(v) => v && addEmployee(v)}>
-          <option value="">+ Add employee...</option>
-          {available.map((emp) => (
-            <option key={emp.id} value={emp.id}>{emp.name}</option>
-          ))}
-        </MobileSelect>
-      )}
-
-      <Button type="button" variant="outline" onClick={onSave} className="w-full h-10 text-sm font-medium gap-2">
-        <Check className="w-4 h-4" />
-        Save Day
-      </Button>
-    </div>
-  );
-}
-
-/** Desktop: one day = one header row (date/time/total) + a dense employee-hours table underneath. */
-function DayTable({
-  index: i,
-  row,
-  employees,
-  setCrewRows,
-  onDelete,
-}: {
-  index: number;
-  row: CrewRow;
-  employees: { id: string; name: string }[];
-  setCrewRows: React.Dispatch<React.SetStateAction<CrewRow[]>>;
   onDelete: () => void;
 }) {
   const totalHrs = entryTotalHrs(row);
@@ -496,29 +269,29 @@ function DayTable({
     );
   }
 
-  function removeEmployee(empIdx: number) {
-    setCrewRows((prev) =>
-      prev.map((r, idx) => (idx === i ? { ...r, employees: r.employees.filter((_, j) => j !== empIdx) } : r))
-    );
-  }
-
   function addEmployee(empId: string) {
     setCrewRows((prev) =>
       prev.map((r, idx) => (idx === i ? { ...r, employees: [...r.employees, { employeeId: empId, ...BLANK_HOURS }] } : r))
     );
   }
 
+  function removeEmployee(empIdx: number) {
+    setCrewRows((prev) =>
+      prev.map((r, idx) => (idx === i ? { ...r, employees: r.employees.filter((_, j) => j !== empIdx) } : r))
+    );
+  }
+
   return (
-    <div className="border border-border rounded-md overflow-hidden">
-      <div className="flex items-center gap-3 flex-wrap bg-secondary/40 px-3 py-2 border-b border-border">
-        <Field label="Date" className="w-36">
-          <TableInput type="date" value={row.date} onChange={(e) => updateField("date", e.target.value)} className="bg-background" />
+    <div className="border border-border rounded-lg overflow-hidden">
+      <div className="flex items-center gap-3 flex-wrap bg-secondary/40 px-3 py-2.5 border-b border-border">
+        <Field label="Date" className="w-[9.5rem]" action={<TodayBtn onClick={() => updateField("date", todayLocal())} />}>
+          <MobileInput type="date" value={row.date} onChange={(e) => updateField("date", e.target.value)} className="bg-background" />
         </Field>
-        <Field label="Start" className="w-28">
-          <TableInput type="time" value={row.startTime} onChange={(e) => updateField("startTime", e.target.value)} className="bg-background" />
+        <Field label="Start" className="w-36" action={<NowBtn onClick={() => updateField("startTime", timeNow())} />}>
+          <MobileInput type="time" value={row.startTime} onChange={(e) => updateField("startTime", e.target.value)} className="bg-background" />
         </Field>
-        <Field label="End" className="w-28">
-          <TableInput type="time" value={row.endTime} onChange={(e) => updateField("endTime", e.target.value)} className="bg-background" />
+        <Field label="End" className="w-36" action={<NowBtn onClick={() => updateField("endTime", timeNow())} />}>
+          <MobileInput type="time" value={row.endTime} onChange={(e) => updateField("endTime", e.target.value)} className="bg-background" />
         </Field>
         <div className="flex-1" />
         {totalHrs > 0 && (
@@ -529,62 +302,212 @@ function DayTable({
         <RowDelete onClick={onDelete} />
       </div>
 
-      <DenseTable columns={["Employee", "Job", "Setup", "Travel", "Unload", "Delivery", "Total"]}>
+      <div className="p-3 space-y-4">
+        {row.employees.length === 0 ? (
+          <EmptyState text="Add crew below, then fill in their hours here." />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+            {HOUR_TYPES.map((type) => (
+              <HourTypeTable
+                key={type.key}
+                label={type.label}
+                field={type.key}
+                row={row}
+                employees={employees}
+                onChange={updateEmployeeField}
+              />
+            ))}
+          </div>
+        )}
+
+        <CrewRoster row={row} employees={employees} available={available} onAdd={addEmployee} onRemove={removeEmployee} />
+
+        <Button type="button" variant="outline" onClick={onSave} className="w-full h-10 text-sm font-medium gap-2">
+          <Check className="w-4 h-4" />
+          Save Day
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** One table for a single hour type (Job, Setup, …) — one row per crew member on this day. */
+function HourTypeTable({
+  label,
+  field,
+  row,
+  employees,
+  onChange,
+}: {
+  label: string;
+  field: keyof CrewEmployeeHours;
+  row: CrewRow;
+  employees: { id: string; name: string }[];
+  onChange: (empIdx: number, field: keyof CrewEmployeeHours, value: string) => void;
+}) {
+  const total = row.employees.reduce((sum, emp) => sum + (parseFloat(emp[field]) || 0), 0);
+
+  return (
+    <div className="border border-border rounded-md overflow-hidden">
+      <div className="flex items-center justify-between px-2.5 py-1.5 bg-secondary/30 border-b border-border">
+        <span className="text-xs font-semibold text-foreground">{label}</span>
+        {total > 0 && <span className="text-[11px] font-medium tabular-nums text-muted-foreground">{total.toFixed(2)}h</span>}
+      </div>
+      <div className="divide-y divide-border">
+        {row.employees.map((emp, empIdx) => (
+          <div key={empIdx} className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+            <span className="text-sm text-foreground truncate min-w-0">
+              {employees.find((e) => e.id === emp.employeeId)?.name || "—"}
+            </span>
+            <Input
+              type="number"
+              inputMode="decimal"
+              step="0.25"
+              value={emp[field]}
+              onChange={(e) => onChange(empIdx, field, e.target.value)}
+              className="w-16 h-8 text-sm text-right shrink-0 px-1.5"
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Who's on this day — add/remove crew membership; hours are entered in the tables above. */
+function CrewRoster({
+  row,
+  employees,
+  available,
+  onAdd,
+  onRemove,
+}: {
+  row: CrewRow;
+  employees: { id: string; name: string }[];
+  available: { id: string; name: string }[];
+  onAdd: (empId: string) => void;
+  onRemove: (empIdx: number) => void;
+}) {
+  return (
+    <div className="pt-1 border-t border-border">
+      <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mt-3 mb-2">Crew</h4>
+      <div className="flex flex-wrap gap-2 mb-2">
+        {row.employees.length === 0 && <span className="text-sm text-muted-foreground">No crew added yet.</span>}
         {row.employees.map((emp, empIdx) => {
-          const empTotal = employeeTotalHrs(emp);
+          const name = employees.find((e) => e.id === emp.employeeId)?.name || "Unknown";
           return (
-            <tr key={empIdx} className="border-b border-border last:border-b-0 even:bg-secondary/20">
-              <td className="p-0.5 min-w-[140px]">
-                <TableSelect value={emp.employeeId} onChange={(v) => updateEmployeeField(empIdx, "employeeId", v)}>
-                  <option value="">Select...</option>
-                  {employees.map((e) => (
-                    <option key={e.id} value={e.id}>{e.name}</option>
-                  ))}
-                </TableSelect>
-              </td>
-              <td className="p-0.5 w-20">
-                <TableInput type="number" inputMode="decimal" step="0.25" value={emp.jobHours} onChange={(e) => updateEmployeeField(empIdx, "jobHours", e.target.value)} />
-              </td>
-              <td className="p-0.5 w-20">
-                <TableInput type="number" inputMode="decimal" step="0.25" value={emp.setupHours} onChange={(e) => updateEmployeeField(empIdx, "setupHours", e.target.value)} />
-              </td>
-              <td className="p-0.5 w-20">
-                <TableInput type="number" inputMode="decimal" step="0.25" value={emp.travelHours} onChange={(e) => updateEmployeeField(empIdx, "travelHours", e.target.value)} />
-              </td>
-              <td className="p-0.5 w-20">
-                <TableInput type="number" inputMode="decimal" step="0.25" value={emp.unloadHours} onChange={(e) => updateEmployeeField(empIdx, "unloadHours", e.target.value)} />
-              </td>
-              <td className="p-0.5 w-20">
-                <TableInput type="number" inputMode="decimal" step="0.25" value={emp.deliveryHours} onChange={(e) => updateEmployeeField(empIdx, "deliveryHours", e.target.value)} />
-              </td>
-              <td className="p-0.5 w-16 text-center text-sm tabular-nums text-muted-foreground">
-                {empTotal > 0 ? empTotal.toFixed(2) : "—"}
-              </td>
-              <td className="p-0.5 text-center">
-                <TableRowDelete onClick={() => removeEmployee(empIdx)} />
-              </td>
-            </tr>
+            <span
+              key={empIdx}
+              className="inline-flex items-center gap-1.5 text-sm font-medium bg-secondary text-secondary-foreground pl-3 pr-1.5 py-1 rounded-full"
+            >
+              {name}
+              <button
+                type="button"
+                onClick={() => onRemove(empIdx)}
+                className="p-0.5 rounded-full hover:text-destructive hover:bg-destructive/10"
+                title={`Remove ${name}`}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </span>
           );
         })}
-        {row.employees.length === 0 && (
-          <tr>
-            <td colSpan={8} className="p-3 text-center text-sm text-muted-foreground">
-              No crew selected for this day.
-            </td>
-          </tr>
-        )}
-      </DenseTable>
-
+      </div>
       {available.length > 0 && (
-        <div className="px-2 py-1.5 border-t border-border">
-          <TableSelect value="" onChange={(v) => v && addEmployee(v)} className="max-w-[200px]">
+        <div className="max-w-xs">
+          <MobileSelect value="" onChange={(v) => v && onAdd(v)}>
             <option value="">+ Add employee...</option>
             {available.map((emp) => (
               <option key={emp.id} value={emp.id}>{emp.name}</option>
             ))}
-          </TableSelect>
+          </MobileSelect>
         </div>
       )}
     </div>
+  );
+}
+
+/** Live running total — per hour type, per employee, across every day on this job. */
+function EmployeeHoursTotals({
+  crewRows,
+  employees,
+}: {
+  crewRows: CrewRow[];
+  employees: { id: string; name: string }[];
+}) {
+  const totals = new Map<string, Record<HourKey, number>>();
+  for (const row of crewRows) {
+    for (const emp of row.employees) {
+      if (!emp.employeeId) continue;
+      const current = totals.get(emp.employeeId) || {
+        jobHours: 0,
+        setupHours: 0,
+        travelHours: 0,
+        unloadHours: 0,
+        deliveryHours: 0,
+      };
+      for (const t of HOUR_TYPES) {
+        current[t.key] += parseFloat(emp[t.key]) || 0;
+      }
+      totals.set(emp.employeeId, current);
+    }
+  }
+
+  if (totals.size === 0) return null;
+
+  const rows = [...totals.entries()]
+    .map(([employeeId, hours]) => ({
+      name: employees.find((e) => e.id === employeeId)?.name || "Unknown",
+      hours,
+      total: HOUR_TYPES.reduce((sum, t) => sum + hours[t.key], 0),
+    }))
+    .sort((a, b) => b.total - a.total);
+
+  const columnTotals = HOUR_TYPES.map((t) => rows.reduce((sum, r) => sum + r.hours[t.key], 0));
+  const grandTotal = rows.reduce((sum, r) => sum + r.total, 0);
+
+  return (
+    <Card className="p-4">
+      <h3 className="font-display text-sm font-semibold text-foreground mb-3">Hours by Employee</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm border-collapse min-w-[480px]">
+          <thead>
+            <tr className="border-b border-border">
+              <th className="py-1.5 text-left text-xs font-semibold text-muted-foreground">Employee</th>
+              {HOUR_TYPES.map((t) => (
+                <th key={t.key} className="py-1.5 px-2 text-right text-xs font-semibold text-muted-foreground whitespace-nowrap">
+                  {t.label}
+                </th>
+              ))}
+              <th className="py-1.5 pl-2 text-right text-xs font-semibold text-muted-foreground">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.name} className="border-b border-border last:border-b-0">
+                <td className="py-1.5 text-foreground">{r.name}</td>
+                {HOUR_TYPES.map((t) => (
+                  <td key={t.key} className="py-1.5 px-2 text-right tabular-nums text-muted-foreground">
+                    {r.hours[t.key] > 0 ? r.hours[t.key].toFixed(2) : "—"}
+                  </td>
+                ))}
+                <td className="py-1.5 pl-2 text-right tabular-nums font-medium text-foreground">{r.total.toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t-2 border-border">
+              <td className="py-2 font-semibold text-foreground">Total man-hours</td>
+              {columnTotals.map((c, idx) => (
+                <td key={HOUR_TYPES[idx].key} className="py-2 px-2 text-right tabular-nums font-medium text-muted-foreground">
+                  {c > 0 ? c.toFixed(2) : "—"}
+                </td>
+              ))}
+              <td className="py-2 pl-2 text-right tabular-nums font-semibold text-brand">{grandTotal.toFixed(2)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </Card>
   );
 }
