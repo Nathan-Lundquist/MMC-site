@@ -1,5 +1,3 @@
-import type { TimeRow } from "./types";
-
 export function todayLocal() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -10,7 +8,7 @@ export function timeNow() {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-export function summarizeDays(rows: TimeRow[]) {
+export function summarizeDays(rows: { date: string }[]) {
   const dates = rows.map((r) => r.date).filter(Boolean);
   if (dates.length === 0) return null;
   const unique = [...new Set(dates)].sort();

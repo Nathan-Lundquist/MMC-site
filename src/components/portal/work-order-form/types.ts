@@ -1,8 +1,3 @@
-export interface TimeRow {
-  date: string;
-  startTime: string;
-  endTime: string;
-}
 export interface PaymentRow {
   date: string;
   checkNumber: string;
@@ -22,6 +17,8 @@ export interface CrewEmployeeHours {
 }
 export interface CrewRow {
   date: string;
+  startTime: string;
+  endTime: string;
   employees: CrewEmployeeHours[];
 }
 export interface DebrisRow {
@@ -105,7 +102,6 @@ export interface WorkOrderInitialData {
   estimatedHours: string;
   notes: string;
   materialsNotUsed: string;
-  timeRows: TimeRow[];
   paymentRows: PaymentRow[];
   machineRows: MachineRow[];
   crewRows: CrewRow[];

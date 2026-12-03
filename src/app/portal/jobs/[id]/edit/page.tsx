@@ -55,18 +55,40 @@ export default async function EditJobPage({
 
   if (!wo) return notFound();
 
+  // Each day's clock start/end (from timeEntries) is merged onto the crew
+  // entries for that same date — one time range per day, keyed by date.
+  const timeByDate = new Map<string, { startTime: string; endTime: string }>();
+  for (const t of wo.timeEntries) {
+    const dateKey = fmtDate(t.startTime);
+    if (!timeByDate.has(dateKey)) {
+      timeByDate.set(dateKey, {
+        startTime: fmtTime(t.startTime),
+        endTime: t.endTime ? fmtTime(t.endTime) : "",
+      });
+    }
+  }
+
   // Group crew details by date — each one already carries its own employee + hours.
   const crewGroups = new Map<
     string,
-    { date: string; employees: { employeeId: string; jobHours: string; setupHours: string; travelHours: string; unloadHours: string; deliveryHours: string }[] }
+    { date: string; startTime: string; endTime: string; employees: { employeeId: string; jobHours: string; setupHours: string; travelHours: string; unloadHours: string; deliveryHours: string }[] }
   >();
-  for (const c of wo.crewDetails) {
-    const dateKey = fmtDate(c.date);
+  function getGroup(dateKey: string) {
     if (!crewGroups.has(dateKey)) {
-      crewGroups.set(dateKey, { date: dateKey, employees: [] });
+      const time = timeByDate.get(dateKey);
+      crewGroups.set(dateKey, {
+        date: dateKey,
+        startTime: time?.startTime || "",
+        endTime: time?.endTime || "",
+        employees: [],
+      });
     }
+    return crewGroups.get(dateKey)!;
+  }
+  for (const c of wo.crewDetails) {
+    const group = getGroup(fmtDate(c.date));
     if (c.employeeId) {
-      crewGroups.get(dateKey)!.employees.push({
+      group.employees.push({
         employeeId: c.employeeId,
         jobHours: String(Number(c.jobHours)),
         setupHours: String(Number(c.setupHours)),
@@ -76,6 +98,10 @@ export default async function EditJobPage({
       });
     }
   }
+  // A day logged only via a clock time (no crew details yet) still needs its own block.
+  for (const dateKey of timeByDate.keys()) getGroup(dateKey);
+
+  const crewRows = Array.from(crewGroups.values()).sort((a, b) => a.date.localeCompare(b.date));
 
   const initialData: WorkOrderInitialData = {
     id: wo.id,
@@ -91,12 +117,6 @@ export default async function EditJobPage({
     notes: wo.notes || "",
     materialsNotUsed: wo.materialsNotUsed || "",
 
-    timeRows: wo.timeEntries.map((t) => ({
-      date: fmtDate(t.startTime),
-      startTime: fmtTime(t.startTime),
-      endTime: t.endTime ? fmtTime(t.endTime) : "",
-    })),
-
     paymentRows: wo.payments.map((p) => ({
       date: fmtDate(p.date),
       checkNumber: p.checkNumber || "",
@@ -108,7 +128,7 @@ export default async function EditJobPage({
       hours: String(Number(m.hours)),
     })),
 
-    crewRows: Array.from(crewGroups.values()),
+    crewRows,
 
     debrisRows: wo.debris.map((d) => ({
       date: fmtDate(d.date),

@@ -3,13 +3,12 @@
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Save, Loader2, ClipboardList, CalendarDays, Users, Package, CreditCard, FileText } from "lucide-react";
+import { Save, Loader2, ClipboardList, Users, Package, CreditCard, FileText } from "lucide-react";
 import { CLEAN_UP_CATEGORY_VALUES } from "@/lib/job-categories";
 import { FormTabs } from "./form-ui";
 
 import type {
   FormProps,
-  TimeRow,
   PaymentRow,
   MachineRow,
   CrewRow,
@@ -25,15 +24,14 @@ import type {
 } from "./types";
 import { summarizeDays } from "./helpers";
 import { JobInfoSection } from "./JobInfoSection";
-import { ProjectDaysSection } from "./ProjectDaysSection";
-import { CrewSection } from "./CrewSection";
+import { TimeCrewSection } from "./TimeCrewSection";
 import { WorkLogSection } from "./WorkLogSection";
 import { MaterialsSection } from "./MaterialsSection";
 import { PaymentsSection } from "./PaymentsSection";
 import { AdditionalWorkSection } from "./AdditionalWorkSection";
 import { NotesSection } from "./NotesSection";
 
-type TabKey = "info" | "time" | "crew" | "materials" | "payments" | "notes";
+type TabKey = "info" | "time" | "materials" | "payments" | "notes";
 
 export function WorkOrderForm({ customers, employees, materialCatalog, initialData }: FormProps) {
   const router = useRouter();
@@ -52,7 +50,6 @@ export function WorkOrderForm({ customers, employees, materialCatalog, initialDa
   const [totalHours, setTotalHours] = useState(initialData?.totalHours || "0");
   const [estimatedHours, setEstimatedHours] = useState(initialData?.estimatedHours || "");
 
-  const [timeRows, setTimeRows] = useState<TimeRow[]>(initialData?.timeRows || []);
   const [paymentRows, setPaymentRows] = useState<PaymentRow[]>(initialData?.paymentRows || []);
   const [machineRows, setMachineRows] = useState<MachineRow[]>(initialData?.machineRows || []);
   const [crewRows, setCrewRows] = useState<CrewRow[]>(initialData?.crewRows || []);
@@ -70,19 +67,22 @@ export function WorkOrderForm({ customers, employees, materialCatalog, initialDa
   const [notes, setNotes] = useState(initialData?.notes || "");
   const [materialsNotUsed, setMaterialsNotUsed] = useState(initialData?.materialsNotUsed || "");
 
-  const daySummary = useMemo(() => summarizeDays(timeRows), [timeRows]);
+  const daySummary = useMemo(() => summarizeDays(crewRows), [crewRows]);
 
   const tabCounts = {
-    time: timeRows.length + debrisRows.length + weedingRows.length + hourlyRows.length,
-    crew: crewRows.flatMap((r) => r.employees).length + machineRows.length,
+    time:
+      crewRows.flatMap((r) => r.employees).length +
+      machineRows.length +
+      debrisRows.length +
+      weedingRows.length +
+      hourlyRows.length,
     materials: materialRows.length + outsourcedRows.length + addlWorkRows.length,
     payments: paymentRows.length,
   };
 
   const TABS: { key: TabKey; label: string; icon: React.ComponentType<{ className?: string }>; count?: number }[] = [
     { key: "info", label: "Info", icon: ClipboardList },
-    { key: "time", label: "Time", icon: CalendarDays, count: tabCounts.time },
-    { key: "crew", label: "Crew", icon: Users, count: tabCounts.crew },
+    { key: "time", label: "Time & Crew", icon: Users, count: tabCounts.time },
     { key: "materials", label: "Materials", icon: Package, count: tabCounts.materials },
     { key: "payments", label: "Payments", icon: CreditCard, count: tabCounts.payments },
     { key: "notes", label: "Notes", icon: FileText },
@@ -123,10 +123,12 @@ export function WorkOrderForm({ customers, employees, materialCatalog, initialDa
           estimatedHours: estimatedHours.trim() ? parseFloat(estimatedHours) : null,
           notes,
           materialsNotUsed,
-          timeEntries: timeRows.map((t) => ({
-            startTime: t.date && t.startTime ? `${t.date}T${t.startTime}` : "",
-            endTime: t.date && t.endTime ? `${t.date}T${t.endTime}` : "",
-          })),
+          timeEntries: crewRows
+            .filter((r) => r.date && r.startTime)
+            .map((r) => ({
+              startTime: `${r.date}T${r.startTime}`,
+              endTime: r.endTime ? `${r.date}T${r.endTime}` : "",
+            })),
           payments: paymentRows,
           machines: machineRows,
           crewDetails: crewRows.flatMap((row) =>
@@ -202,7 +204,13 @@ export function WorkOrderForm({ customers, employees, materialCatalog, initialDa
       </div>
 
       <div className={activeTab === "time" ? "space-y-4" : "hidden"}>
-        <ProjectDaysSection timeRows={timeRows} setTimeRows={setTimeRows} />
+        <TimeCrewSection
+          employees={employees}
+          crewRows={crewRows}
+          setCrewRows={setCrewRows}
+          machineRows={machineRows}
+          setMachineRows={setMachineRows}
+        />
 
         <WorkLogSection
           debrisRows={debrisRows}
@@ -211,16 +219,6 @@ export function WorkOrderForm({ customers, employees, materialCatalog, initialDa
           setWeedingRows={setWeedingRows}
           hourlyRows={hourlyRows}
           setHourlyRows={setHourlyRows}
-        />
-      </div>
-
-      <div className={activeTab === "crew" ? "space-y-4" : "hidden"}>
-        <CrewSection
-          employees={employees}
-          crewRows={crewRows}
-          setCrewRows={setCrewRows}
-          machineRows={machineRows}
-          setMachineRows={setMachineRows}
         />
       </div>
 

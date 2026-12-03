@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Plus, X, Check, Pencil } from "lucide-react";
 import type { CrewRow, CrewEmployeeHours, MachineRow } from "./types";
-import { todayLocal, fmtDate, updateRow, removeRow } from "./helpers";
+import { todayLocal, timeNow, fmtDate, updateRow, removeRow } from "./helpers";
 import {
   MobileInput,
   MobileSelect,
   Field,
   SectionHeader,
   TodayBtn,
+  NowBtn,
   RowDelete,
   EmptyState,
   GroupHeading,
@@ -19,7 +20,6 @@ import {
   TableInput,
   TableSelect,
   TableRowDelete,
-  TableAddRow,
 } from "./form-ui";
 
 interface Props {
@@ -31,6 +31,7 @@ interface Props {
 }
 
 const BLANK_HOURS = { jobHours: "", setupHours: "", travelHours: "", unloadHours: "", deliveryHours: "" };
+const BLANK_DAY = { date: todayLocal(), startTime: "", endTime: "", employees: [] };
 
 function employeeTotalHrs(emp: CrewEmployeeHours) {
   return [emp.jobHours, emp.setupHours, emp.travelHours, emp.unloadHours, emp.deliveryHours].reduce(
@@ -43,21 +44,26 @@ function entryTotalHrs(row: CrewRow) {
   return row.employees.reduce((sum, emp) => sum + employeeTotalHrs(emp), 0);
 }
 
-export function CrewSection({
+function fmtTimeRange(row: CrewRow) {
+  if (!row.startTime) return null;
+  return row.endTime ? `${row.startTime}–${row.endTime}` : `${row.startTime}–?`;
+}
+
+export function TimeCrewSection({
   employees,
   crewRows,
   setCrewRows,
   machineRows,
   setMachineRows,
 }: Props) {
-  // Rows start expanded; "Save" on a row collapses it to a compact summary
-  // line so a long crew list doesn't require scrolling past a wall of open
-  // cards to add the next entry. (Mobile card view only — the desktop
-  // table below is always flat, nothing to collapse.)
+  // Day cards start expanded; "Save" collapses to a compact summary line so
+  // a job with many logged days doesn't require scrolling past a wall of
+  // open cards to add the next one. (Mobile card view only — the desktop
+  // day blocks below are always flat, nothing to collapse.)
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
 
-  function addRow() {
-    setCrewRows((p) => [...p, { date: todayLocal(), employees: [] }]);
+  function addDay() {
+    setCrewRows((p) => [...p, { ...BLANK_DAY }]);
   }
 
   function collapse(i: number) {
@@ -72,21 +78,21 @@ export function CrewSection({
     });
   }
 
-  function deleteRow(i: number) {
+  function deleteDay(i: number) {
     removeRow(setCrewRows, i);
     // Index-based collapse state can't be remapped reliably across a
-    // delete, so just reset it — every remaining row re-expands.
+    // delete, so just reset it — every remaining day re-expands.
     setCollapsed(new Set());
   }
 
   return (
     <>
-      <GroupHeading>Crew &amp; Equipment</GroupHeading>
+      <GroupHeading>Time &amp; Crew</GroupHeading>
 
       <Card className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h3 className="font-display text-sm font-semibold text-foreground">Crew Details</h3>
+            <h3 className="font-display text-sm font-semibold text-foreground">Daily Log</h3>
             {crewRows.length > 0 && (
               <span className="text-[10px] font-medium bg-brand/10 text-brand px-1.5 py-0.5 rounded-full">
                 {crewRows.length}
@@ -95,39 +101,50 @@ export function CrewSection({
           </div>
         </div>
 
-        {/* Mobile: card-per-entry with collapsible save state */}
+        {/* Mobile: card-per-day with collapsible save state */}
         <div className="sm:hidden space-y-3">
           <Button
             type="button"
             variant="outline"
-            onClick={addRow}
+            onClick={addDay}
             className="w-full h-12 text-sm font-medium gap-2"
           >
             <Plus className="w-4 h-4" />
-            Add Crew Entry
+            Add Day
           </Button>
 
-          {crewRows.length === 0 && <EmptyState text="Add an entry per day — add each crew member and their own hours." />}
+          {crewRows.length === 0 && (
+            <EmptyState text="Add a day, then pick who worked and their hours." />
+          )}
 
           {crewRows.map((row, i) =>
             collapsed.has(i) ? (
-              <CrewRowSummary key={i} row={row} employees={employees} onEdit={() => expand(i)} onDelete={() => deleteRow(i)} />
+              <DaySummary key={i} row={row} employees={employees} onEdit={() => expand(i)} onDelete={() => deleteDay(i)} />
             ) : (
-              <CrewRowCard
+              <DayCard
                 key={i}
                 index={i}
                 row={row}
                 employees={employees}
                 setCrewRows={setCrewRows}
                 onSave={() => collapse(i)}
-                onDelete={() => deleteRow(i)}
+                onDelete={() => deleteDay(i)}
               />
             )
           )}
         </div>
 
-        {/* Desktop: dense flat table, one row per employee */}
-        <CrewDesktopTable crewRows={crewRows} setCrewRows={setCrewRows} employees={employees} />
+        {/* Desktop: one dense table per day, grouped so date/time aren't repeated per employee */}
+        <div className="hidden sm:block space-y-3">
+          {crewRows.length === 0 && <EmptyState text="Add a day, then pick who worked and their hours." />}
+          {crewRows.map((row, i) => (
+            <DayTable key={i} index={i} row={row} employees={employees} setCrewRows={setCrewRows} onDelete={() => deleteDay(i)} />
+          ))}
+          <Button type="button" variant="outline" size="sm" onClick={addDay} className="gap-1.5 text-xs h-9">
+            <Plus className="w-3.5 h-3.5" />
+            Add Day
+          </Button>
+        </div>
 
         <EmployeeHoursTotals crewRows={crewRows} employees={employees} />
       </Card>
@@ -181,103 +198,7 @@ export function CrewSection({
   );
 }
 
-/** Dense desktop table: flattens crewRows into one row per employee. */
-function CrewDesktopTable({
-  crewRows,
-  setCrewRows,
-  employees,
-}: {
-  crewRows: CrewRow[];
-  setCrewRows: React.Dispatch<React.SetStateAction<CrewRow[]>>;
-  employees: { id: string; name: string }[];
-}) {
-  function updateDate(rowIdx: number, value: string) {
-    setCrewRows((prev) => prev.map((r, i) => (i === rowIdx ? { ...r, date: value } : r)));
-  }
-
-  function updateEmployeeField(rowIdx: number, empIdx: number, field: keyof CrewEmployeeHours, value: string) {
-    setCrewRows((prev) =>
-      prev.map((r, i) =>
-        i === rowIdx
-          ? { ...r, employees: r.employees.map((e, j) => (j === empIdx ? { ...e, [field]: value } : e)) }
-          : r
-      )
-    );
-  }
-
-  function removeFlatRow(rowIdx: number, empIdx: number) {
-    setCrewRows((prev) =>
-      prev
-        .map((r, i) => (i === rowIdx ? { ...r, employees: r.employees.filter((_, j) => j !== empIdx) } : r))
-        // Drop entries left with zero employees so the table doesn't accumulate empty date rows.
-        .filter((r) => r.employees.length > 0)
-    );
-  }
-
-  function addFlatRow() {
-    setCrewRows((prev) => [...prev, { date: todayLocal(), employees: [{ employeeId: "", ...BLANK_HOURS }] }]);
-  }
-
-  const flatRows: { rowIdx: number; empIdx: number; date: string; emp: CrewEmployeeHours }[] = [];
-  crewRows.forEach((row, rowIdx) => {
-    row.employees.forEach((emp, empIdx) => {
-      flatRows.push({ rowIdx, empIdx, date: row.date, emp });
-    });
-  });
-
-  return (
-    <div>
-      <DenseTable columns={["Date", "Employee", "Job", "Setup", "Travel", "Unload", "Delivery"]}>
-        {flatRows.map(({ rowIdx, empIdx, date, emp }) => (
-          <tr key={`${rowIdx}-${empIdx}`} className="border-b border-border last:border-b-0 even:bg-secondary/20">
-            <td className="p-0.5 w-36">
-              <TableInput type="date" value={date} onChange={(e) => updateDate(rowIdx, e.target.value)} />
-            </td>
-            <td className="p-0.5 min-w-[140px]">
-              <TableSelect
-                value={emp.employeeId}
-                onChange={(v) => updateEmployeeField(rowIdx, empIdx, "employeeId", v)}
-              >
-                <option value="">Select...</option>
-                {employees.map((e) => (
-                  <option key={e.id} value={e.id}>{e.name}</option>
-                ))}
-              </TableSelect>
-            </td>
-            <td className="p-0.5 w-20">
-              <TableInput type="number" inputMode="decimal" step="0.25" value={emp.jobHours} onChange={(e) => updateEmployeeField(rowIdx, empIdx, "jobHours", e.target.value)} />
-            </td>
-            <td className="p-0.5 w-20">
-              <TableInput type="number" inputMode="decimal" step="0.25" value={emp.setupHours} onChange={(e) => updateEmployeeField(rowIdx, empIdx, "setupHours", e.target.value)} />
-            </td>
-            <td className="p-0.5 w-20">
-              <TableInput type="number" inputMode="decimal" step="0.25" value={emp.travelHours} onChange={(e) => updateEmployeeField(rowIdx, empIdx, "travelHours", e.target.value)} />
-            </td>
-            <td className="p-0.5 w-20">
-              <TableInput type="number" inputMode="decimal" step="0.25" value={emp.unloadHours} onChange={(e) => updateEmployeeField(rowIdx, empIdx, "unloadHours", e.target.value)} />
-            </td>
-            <td className="p-0.5 w-20">
-              <TableInput type="number" inputMode="decimal" step="0.25" value={emp.deliveryHours} onChange={(e) => updateEmployeeField(rowIdx, empIdx, "deliveryHours", e.target.value)} />
-            </td>
-            <td className="p-0.5 text-center">
-              <TableRowDelete onClick={() => removeFlatRow(rowIdx, empIdx)} />
-            </td>
-          </tr>
-        ))}
-        {flatRows.length === 0 && (
-          <tr>
-            <td colSpan={8} className="p-3 text-center text-sm text-muted-foreground">
-              No crew entries yet.
-            </td>
-          </tr>
-        )}
-      </DenseTable>
-      <TableAddRow label="Add Row" onClick={addFlatRow} />
-    </div>
-  );
-}
-
-/** Live running total of hours per employee, across every crew entry on this job. */
+/** Live running total of hours per employee, across every day on this job. */
 function EmployeeHoursTotals({
   crewRows,
   employees,
@@ -302,6 +223,8 @@ function EmployeeHoursTotals({
     }))
     .sort((a, b) => b.hours - a.hours);
 
+  const grandTotal = sorted.reduce((sum, e) => sum + e.hours, 0);
+
   return (
     <div className="pt-1 border-t border-border">
       <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mt-3 mb-2">
@@ -315,12 +238,16 @@ function EmployeeHoursTotals({
           </div>
         ))}
       </div>
+      <div className="flex items-center justify-between text-sm pt-1.5 mt-1.5 border-t border-border">
+        <span className="font-semibold text-foreground">Total man-hours</span>
+        <span className="font-semibold tabular-nums text-brand">{grandTotal.toFixed(2)}h</span>
+      </div>
     </div>
   );
 }
 
-/** Compact read-only line shown once a crew entry is saved/collapsed (mobile only). */
-function CrewRowSummary({
+/** Compact read-only line shown once a day is saved/collapsed (mobile only). */
+function DaySummary({
   row,
   employees,
   onEdit,
@@ -335,6 +262,7 @@ function CrewRowSummary({
     (emp) => employees.find((e) => e.id === emp.employeeId)?.name || "—"
   );
   const totalHrs = entryTotalHrs(row);
+  const timeRange = fmtTimeRange(row);
 
   return (
     <div className="w-full flex items-center justify-between gap-2 p-3 border border-border rounded-lg hover:bg-secondary/30 transition-colors">
@@ -346,6 +274,7 @@ function CrewRowSummary({
         <span className="text-sm font-medium text-foreground">
           {row.date ? fmtDate(row.date) : "No date"}
         </span>
+        {timeRange && <span className="text-xs text-muted-foreground">{timeRange}</span>}
         <span className="text-xs text-muted-foreground truncate">
           {names.length > 0 ? names.join(", ") : "No crew selected"}
         </span>
@@ -365,7 +294,7 @@ function CrewRowSummary({
   );
 }
 
-function CrewRowCard({
+function DayCard({
   index: i,
   row,
   employees,
@@ -420,7 +349,7 @@ function CrewRowCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <span className="text-sm font-medium text-foreground">
-            {row.date ? fmtDate(row.date) : `Entry ${i + 1}`}
+            {row.date ? fmtDate(row.date) : `Day ${i + 1}`}
           </span>
           {totalHrs > 0 && (
             <span className="text-[11px] font-medium bg-secondary text-secondary-foreground px-1.5 py-0.5 rounded">
@@ -434,6 +363,15 @@ function CrewRowCard({
       <Field label="Date" action={<TodayBtn onClick={() => updateRow(setCrewRows, i, "date", todayLocal())} />}>
         <MobileInput type="date" value={row.date} onChange={(e) => updateRow(setCrewRows, i, "date", e.target.value)} />
       </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Start" action={<NowBtn onClick={() => updateRow(setCrewRows, i, "startTime", timeNow())} />}>
+          <MobileInput type="time" value={row.startTime} onChange={(e) => updateRow(setCrewRows, i, "startTime", e.target.value)} />
+        </Field>
+        <Field label="End" action={<NowBtn onClick={() => updateRow(setCrewRows, i, "endTime", timeNow())} />}>
+          <MobileInput type="time" value={row.endTime} onChange={(e) => updateRow(setCrewRows, i, "endTime", e.target.value)} />
+        </Field>
+      </div>
 
       <div className="space-y-2">
         {row.employees.map((emp, eIdx) => {
@@ -520,8 +458,133 @@ function CrewRowCard({
 
       <Button type="button" variant="outline" onClick={onSave} className="w-full h-10 text-sm font-medium gap-2">
         <Check className="w-4 h-4" />
-        Save Entry
+        Save Day
       </Button>
+    </div>
+  );
+}
+
+/** Desktop: one day = one header row (date/time/total) + a dense employee-hours table underneath. */
+function DayTable({
+  index: i,
+  row,
+  employees,
+  setCrewRows,
+  onDelete,
+}: {
+  index: number;
+  row: CrewRow;
+  employees: { id: string; name: string }[];
+  setCrewRows: React.Dispatch<React.SetStateAction<CrewRow[]>>;
+  onDelete: () => void;
+}) {
+  const totalHrs = entryTotalHrs(row);
+  const selectedIds = row.employees.map((e) => e.employeeId);
+  const available = employees.filter((e) => !selectedIds.includes(e.id));
+
+  function updateField(field: "date" | "startTime" | "endTime", value: string) {
+    setCrewRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, [field]: value } : r)));
+  }
+
+  function updateEmployeeField(empIdx: number, field: keyof CrewEmployeeHours, value: string) {
+    setCrewRows((prev) =>
+      prev.map((r, idx) =>
+        idx === i
+          ? { ...r, employees: r.employees.map((e, j) => (j === empIdx ? { ...e, [field]: value } : e)) }
+          : r
+      )
+    );
+  }
+
+  function removeEmployee(empIdx: number) {
+    setCrewRows((prev) =>
+      prev.map((r, idx) => (idx === i ? { ...r, employees: r.employees.filter((_, j) => j !== empIdx) } : r))
+    );
+  }
+
+  function addEmployee(empId: string) {
+    setCrewRows((prev) =>
+      prev.map((r, idx) => (idx === i ? { ...r, employees: [...r.employees, { employeeId: empId, ...BLANK_HOURS }] } : r))
+    );
+  }
+
+  return (
+    <div className="border border-border rounded-md overflow-hidden">
+      <div className="flex items-center gap-3 flex-wrap bg-secondary/40 px-3 py-2 border-b border-border">
+        <Field label="Date" className="w-36">
+          <TableInput type="date" value={row.date} onChange={(e) => updateField("date", e.target.value)} className="bg-background" />
+        </Field>
+        <Field label="Start" className="w-28">
+          <TableInput type="time" value={row.startTime} onChange={(e) => updateField("startTime", e.target.value)} className="bg-background" />
+        </Field>
+        <Field label="End" className="w-28">
+          <TableInput type="time" value={row.endTime} onChange={(e) => updateField("endTime", e.target.value)} className="bg-background" />
+        </Field>
+        <div className="flex-1" />
+        {totalHrs > 0 && (
+          <span className="text-xs font-semibold bg-brand/10 text-brand px-2 py-1 rounded-full whitespace-nowrap">
+            {totalHrs.toFixed(2)} man-hrs
+          </span>
+        )}
+        <RowDelete onClick={onDelete} />
+      </div>
+
+      <DenseTable columns={["Employee", "Job", "Setup", "Travel", "Unload", "Delivery", "Total"]}>
+        {row.employees.map((emp, empIdx) => {
+          const empTotal = employeeTotalHrs(emp);
+          return (
+            <tr key={empIdx} className="border-b border-border last:border-b-0 even:bg-secondary/20">
+              <td className="p-0.5 min-w-[140px]">
+                <TableSelect value={emp.employeeId} onChange={(v) => updateEmployeeField(empIdx, "employeeId", v)}>
+                  <option value="">Select...</option>
+                  {employees.map((e) => (
+                    <option key={e.id} value={e.id}>{e.name}</option>
+                  ))}
+                </TableSelect>
+              </td>
+              <td className="p-0.5 w-20">
+                <TableInput type="number" inputMode="decimal" step="0.25" value={emp.jobHours} onChange={(e) => updateEmployeeField(empIdx, "jobHours", e.target.value)} />
+              </td>
+              <td className="p-0.5 w-20">
+                <TableInput type="number" inputMode="decimal" step="0.25" value={emp.setupHours} onChange={(e) => updateEmployeeField(empIdx, "setupHours", e.target.value)} />
+              </td>
+              <td className="p-0.5 w-20">
+                <TableInput type="number" inputMode="decimal" step="0.25" value={emp.travelHours} onChange={(e) => updateEmployeeField(empIdx, "travelHours", e.target.value)} />
+              </td>
+              <td className="p-0.5 w-20">
+                <TableInput type="number" inputMode="decimal" step="0.25" value={emp.unloadHours} onChange={(e) => updateEmployeeField(empIdx, "unloadHours", e.target.value)} />
+              </td>
+              <td className="p-0.5 w-20">
+                <TableInput type="number" inputMode="decimal" step="0.25" value={emp.deliveryHours} onChange={(e) => updateEmployeeField(empIdx, "deliveryHours", e.target.value)} />
+              </td>
+              <td className="p-0.5 w-16 text-center text-sm tabular-nums text-muted-foreground">
+                {empTotal > 0 ? empTotal.toFixed(2) : "—"}
+              </td>
+              <td className="p-0.5 text-center">
+                <TableRowDelete onClick={() => removeEmployee(empIdx)} />
+              </td>
+            </tr>
+          );
+        })}
+        {row.employees.length === 0 && (
+          <tr>
+            <td colSpan={8} className="p-3 text-center text-sm text-muted-foreground">
+              No crew selected for this day.
+            </td>
+          </tr>
+        )}
+      </DenseTable>
+
+      {available.length > 0 && (
+        <div className="px-2 py-1.5 border-t border-border">
+          <TableSelect value="" onChange={(v) => v && addEmployee(v)} className="max-w-[200px]">
+            <option value="">+ Add employee...</option>
+            {available.map((emp) => (
+              <option key={emp.id} value={emp.id}>{emp.name}</option>
+            ))}
+          </TableSelect>
+        </div>
+      )}
     </div>
   );
 }
