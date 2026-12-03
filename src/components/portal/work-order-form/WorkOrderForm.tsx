@@ -123,11 +123,14 @@ export function WorkOrderForm({ customers, employees, materialCatalog, initialDa
           estimatedHours: estimatedHours.trim() ? parseFloat(estimatedHours) : null,
           notes,
           materialsNotUsed,
+          // Explicit "Z" so the clock time is stored as the raw digits typed,
+          // regardless of the server process's local timezone — matches how
+          // fmtTime() reads it back out via toISOString() on the edit page.
           timeEntries: crewRows
             .filter((r) => r.date && r.startTime)
             .map((r) => ({
-              startTime: `${r.date}T${r.startTime}`,
-              endTime: r.endTime ? `${r.date}T${r.endTime}` : "",
+              startTime: `${r.date}T${r.startTime}:00Z`,
+              endTime: r.endTime ? `${r.date}T${r.endTime}:00Z` : "",
             })),
           payments: paymentRows,
           machines: machineRows,
